@@ -8,10 +8,11 @@
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/app.js && node --check src/groom.js && node --check src/view.js && npm test",
+    "check": "node --check src/app.js && node --check src/groom.js && node --check src/view.js && npm test && node tools/coverage/report-ci.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "compile": "tsc -p tsconfig.json"
+    "compile": "tsc -p tsconfig.json",
+    "test:coverage": "node tools/coverage/run.mjs"
   },
   "engines": {
     "node": ">=20"
