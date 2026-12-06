@@ -9,7 +9,7 @@ import libCoverage from 'istanbul-lib-coverage';
 import ts from 'typescript';
 
 const root = new URL('../../', import.meta.url);
-const files = ['src/groom.ts', 'src/app.ts', 'src/view.ts'];
+const files = ['src/groom.ts', 'src/app.ts', 'src/view.ts', 'server.mjs'];
 const runtime = new Map();
 const zero = {};
 const out = process.env.STRANDLOOM_COVERAGE_DIR;
