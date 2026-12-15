@@ -4,7 +4,7 @@ import { editor } from "./editor-fixture.mjs";
 import { createProject, generate } from "../../../src/groom.js";
 import { Vector3 } from "../../../vendor/three.module.min.js";
 
-test("keyboard, camera, brush and layer actions preserve undo and local backups", async () => {
+test("keyboard, camera, brush and layer actions preserve undo and local backups", async (t) => {
   const ui = editor();
   try {
     localStorage.setItem("kata-strandloom-v1", JSON.stringify({ ...createProject(), density: 200 }));
@@ -14,6 +14,12 @@ test("keyboard, camera, brush and layer actions preserve undo and local backups"
     assert.match(q("#status").textContent, /Restored/);
     assert.equal(q("#webgl-error").hidden, true);
 
+    const downloads=[];
+    t.mock.method(ui.window.HTMLAnchorElement.prototype,'click',function(){
+      downloads.push({name:this.download,url:this.href});
+    });
+    click('#png');
+    assert.deepEqual(downloads,[{name:'Untitled-groom.png',url:'data:image/png;base64,AA=='}]);
     const defaults = project();
     const camera = () => globalThis.strandloomFixture.lastFrame.camera;
     click('[data-view="front"]');
@@ -38,6 +44,8 @@ test("keyboard, camera, brush and layer actions preserve undo and local backups"
     click("#rename-layer");
     assert.equal(dialog.open, true);
     click("#about");
+    key(canvas,'z',{ctrlKey:true});
+    assert.equal(project().layers.length,2);
     assert.match(q("#dialog-content").textContent, /Name this layer/);
     await finishDialog("ok", "  Detail pass  ");
     assert.equal(project().layers.find(layer => layer.id === fresh).name, "Detail pass");
@@ -71,6 +79,14 @@ test("keyboard, camera, brush and layer actions preserve undo and local backups"
     pointer("pointercancel", x + 4, y - 12);
     assert.match(q("#status").textContent, /Interrupted stroke cancelled/);
     assert.deepEqual(project(), edited);
+    pointer('pointerdown',x,y);
+    pointer('pointermove',x+4,y-12,{shiftKey:true});
+    key(canvas,'Escape');
+    assert.deepEqual(project(),edited);
+    pointer('pointerdown',-200,-200);
+    pointer('pointermove',-190,-190);
+    pointer('pointerup',-190,-190);
+    assert.deepEqual(project(),edited);
     pointer("pointerdown", x, y, { altKey: true });
     pointer("pointermove", x + 4, y - 2, { altKey: true });
     pointer("lostpointercapture", x + 4, y - 2);
@@ -81,12 +97,21 @@ test("keyboard, camera, brush and layer actions preserve undo and local backups"
     await finishDialog("cancel");
     assert.deepEqual(project(), edited);
     click("#clear-layer");
+    await finishDialog("cancel");
+    assert.deepEqual(project(),edited);
+    click("#clear-layer");
     await finishDialog("ok");
     assert.deepEqual(project().layers[1].offsets, {});
     click("#undo");
     assert.deepEqual(project(), edited);
     key(canvas, "z", { ctrlKey: true, shiftKey: true });
     assert.deepEqual(project().layers[1].offsets, {});
+    click("#delete-layer");
+    await finishDialog("cancel");
+    assert.equal(project().layers.length,2);
+    click("#rename-layer");
+    await finishDialog("ok","   ");
+    assert.equal(project().layers[1].name,"Detail pass");
     click("#delete-layer");
     await finishDialog("ok");
     assert.equal(project().layers.length, 1);
@@ -106,11 +131,19 @@ test("keyboard, camera, brush and layer actions preserve undo and local backups"
     change("#project-name", "  Moon Garden  ", "input");
     event("#project-name", "change");
     assert.equal(project().name, "Moon Garden");
-    click("#undo"); click("#redo");
+    key(canvas,'z',{ctrlKey:true});
+    assert.notEqual(project().name,'Moon Garden');
+    click("#redo");
+    event("#project-name","blur");
     assert.equal(project().name, "Moon Garden");
     click("#about");
     assert.equal(q("#cancel-dialog").hidden, true);
     await finishDialog("ok");
+    change("#project-name","   ","input");
+    assert.equal(project().name,'Untitled groom');
+    change("#project-name","!!!","input");
+    click("#png");
+    assert.equal(downloads.at(-1).name,'strandloom.png');
   } finally {
     ui.close();
   }
