@@ -75,3 +75,17 @@ for (const options of [{tool: 'comb', delta: [0, 0, 0]}, {tool: 'length', scale:
     assert.equal(p.layers[0].offsets[0], offsets, 'Existing offset array must not be replaced by no-op edits');
   });
 }
+
+test('untitled imported projects and layers receive readable fallback names',()=>{
+ const p=small();p.name='';p.layers[0].name='';
+ const fixed=validate(p);
+ assert.equal(fixed.name,'Untitled groom');
+ assert.equal(fixed.layers[0].name,'Groom layer');
+ assert.equal(p.layers[0].name,'');
+});
+
+test('an obsolete brush hit does not create an offset for a removed strand',()=>{
+ const p=small(),strands=farPair();
+ assert.equal(applyBrush(p,strands,[{index:200,weight:1},{index:0,weight:1}],{delta:[.2,0,0]}),1);
+ assert.deepEqual(Object.keys(p.layers[0].offsets),['0']);
+});
